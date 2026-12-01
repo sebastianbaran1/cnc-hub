@@ -7,5 +7,5 @@ export const alertQueue = new Queue("alerts", {
 
 export async function addListingAlertJob(listingId: string) {
   await alertQueue.add("listingAlert", { listingId });
-  console.log("kolejka dodano");
+  console.log("kolejka dodano", listingId);
 }

@@ -46,7 +46,7 @@ export const updateCategories = async (
       clientTypes: req.body.clientTypes,
       deliveryMethods: req.body.deliveryMethods,
     };
-    const companyId = "1";
+    const companyId = "3";
 
     const alert = await prisma.alertSettings.upsert({
       where: { companyId },

@@ -57,6 +57,7 @@ model Listing {
   phone            String
   email            String
   createdAt        DateTime         @default(now())
+  alerts           Alert[]
 }
 
 model Company {
@@ -64,6 +65,7 @@ model Company {
 
   name          String
   alertSettings AlertSettings?
+  alerts        Alert[]
 }
 
 model AlertSettings {
@@ -76,4 +78,15 @@ model AlertSettings {
   urgencies          Urgency[]
   clientTypes        ClientType[]
   deliveryMethods    DeliveryMethod[]
+}
+
+model Alert {
+  id        String   @id @default(uuid(7))
+  companyId String
+  listingId String
+  company   Company  @relation(fields: [companyId], references: [id])
+  listing   Listing  @relation(fields: [listingId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@unique([companyId, listingId])
 }
