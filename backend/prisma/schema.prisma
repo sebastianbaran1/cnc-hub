@@ -58,6 +58,7 @@ model Listing {
   email            String
   createdAt        DateTime         @default(now())
   alerts           Alert[]
+  listingFiles     ListingFile[]
 }
 
 model Company {
@@ -89,4 +90,15 @@ model Alert {
   createdAt DateTime @default(now())
 
   @@unique([companyId, listingId])
+}
+
+model ListingFile {
+  id           String   @id @default(uuid(7))
+  listingId    String
+  listing      Listing  @relation(fields: [listingId], references: [id])
+  key          String   @unique
+  originalName String
+  size         Int
+  contentType  String
+  createdAt    DateTime @default(now())
 }

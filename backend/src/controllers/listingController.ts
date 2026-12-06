@@ -2,6 +2,14 @@ import prisma from "../config/db.js";
 import type { Request, Response } from "express";
 import type { Listing } from "../generated/prisma/client.js";
 import { addListingAlertJob } from "../queues/alertQueue.js";
+import { createUploadPresignedUrl } from "../config/r2.js";
+
+type UploadBody = {
+  filename: string;
+  fileSize: number;
+  contentType: string;
+};
+
 export const getListings = async (
   req: Request<{}, unknown, {}, { cursor?: string }>,
   res: Response<
@@ -32,6 +40,8 @@ export const getListings = async (
 
 export const postListing = async (req: Request, res: Response) => {
   try {
+    const files = req.body.files;
+
     const listingData = {
       title: req.body.title,
       description: req.body.description,
@@ -43,6 +53,14 @@ export const postListing = async (req: Request, res: Response) => {
       postalCode: req.body.postalCode,
       phone: req.body.phone,
       email: req.body.email,
+      listingFiles: {
+        create: files.map((file: any) => ({
+          key: file.key,
+          originalName: file.originalName,
+          size: file.size,
+          contentType: file.contentType || "application/octet-stream",
+        })),
+      },
     };
 
     const listing = await prisma.listing.create({ data: listingData });
@@ -60,5 +78,23 @@ export const postListing = async (req: Request, res: Response) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Błąd podczas zapisywania danych" });
+  }
+};
+
+export const getUploadPresignedUrl = async (
+  req: Request<{}, unknown, UploadBody>,
+  res: Response,
+) => {
+  try {
+    const { filename, fileSize, contentType } = req.body;
+    const result = await createUploadPresignedUrl(
+      filename,
+      fileSize,
+      contentType,
+    );
+    res.json(result);
+  } catch (error) {
+    console.error(error);
+    res.status(400).json({ error: "Nieprawidłowy plik" });
   }
 };

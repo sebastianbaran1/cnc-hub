@@ -20,7 +20,14 @@ type CategoryComponentType = {
   item: string[];
 };
 
-type ListingData = {
+type UploadedFile = {
+  key: string;
+  originalName: string;
+  size: number;
+  contentType: string;
+};
+
+type ListingFormPayload = {
   title: string;
   description: string;
   materialCategory: MaterialCategory;
@@ -31,6 +38,7 @@ type ListingData = {
   postalCode: string;
   phone: string;
   email: string;
+  rawFiles: File[];
 };
 
 async function fetchCategories(): Promise<FetchCategoriesResponse> {
@@ -44,11 +52,64 @@ async function fetchCategories(): Promise<FetchCategoriesResponse> {
   return response.json();
 }
 
-async function addListing(listingData: ListingData) {
+async function uploadSingleFile(file: File): Promise<UploadedFile> {
+  console.log(file.name);
+  const presignRes = await fetch(`http://localhost:3000/api/listings/presign`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      filename: file.name,
+      fileSize: file.size,
+      contentType: file.type,
+    }),
+  });
+
+  if (!presignRes.ok) {
+    const data: { error: string } = await presignRes.json();
+    throw new Error(data.error);
+  }
+  console.log(presignRes);
+
+  const {
+    uploadUrl,
+    key,
+    contentType,
+  }: { uploadUrl: string; key: string; contentType: string } =
+    await presignRes.json();
+
+  const uploadRes = await fetch(uploadUrl, {
+    method: "PUT",
+    headers: { "Content-Type": contentType },
+    body: file,
+  });
+
+  if (!uploadRes.ok) {
+    throw new Error(`Nie udało się wysłać pliku: ${file.name}`);
+  }
+
+  return {
+    key,
+    originalName: file.name,
+    size: file.size,
+    contentType,
+  };
+}
+
+async function addListing({ rawFiles, ...listingData }: ListingFormPayload) {
+  const uploadedFiles: UploadedFile[] = [];
+
+  for (const file of rawFiles) {
+    const uploaded = await uploadSingleFile(file);
+    uploadedFiles.push(uploaded);
+  }
+
   const response = await fetch(`http://localhost:3000/api/listings`, {
     method: "POST",
-    headers: { "Content-type": "application/json" },
-    body: JSON.stringify(listingData),
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ...listingData,
+      files: uploadedFiles,
+    }),
   });
 
   if (!response.ok) {
@@ -85,7 +146,7 @@ export default function Listing() {
 
   const listingMutate = useMutation({
     mutationFn: addListing,
-    onSuccess: (a) => console.log(a),
+    onSuccess: (a) => console.log("Zapisano:", a),
   });
 
   function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
@@ -93,7 +154,24 @@ export default function Listing() {
 
     const formData = new FormData(e.currentTarget);
 
-    const listingData = {
+    const photos = (formData.getAll("photos") as File[]).filter(
+      (f) => f.size > 0,
+    );
+    const cadFiles = (formData.getAll("cadFiles") as File[]).filter(
+      (f) => f.size > 0,
+    );
+
+    if (photos.length > 4) {
+      alert("Możesz dodać maksymalnie 4 zdjęcia.");
+      return;
+    }
+
+    if (cadFiles.length > 7) {
+      alert("Możesz dodać maksymalnie 7 plików technicznych.");
+      return;
+    }
+
+    listingMutate.mutate({
       title: formData.get("title") as string,
       description: formData.get("description") as string,
       materialCategory: formData.get("materialCategories") as MaterialCategory,
@@ -104,9 +182,8 @@ export default function Listing() {
       postalCode: formData.get("postalCode") as string,
       phone: formData.get("phone") as string,
       email: formData.get("email") as string,
-    };
-
-    listingMutate.mutate(listingData);
+      rawFiles: [...photos, ...cadFiles],
+    });
   }
 
   if (isLoading) return <p>Ładowanie kategorii...</p>;
@@ -117,19 +194,52 @@ export default function Listing() {
       <form onSubmit={handleSubmit}>
         <input type="text" name="title" id="title" required />
         <label htmlFor="title">Tytuł</label>
+
         <input type="text" name="description" id="description" required />
         <label htmlFor="description">Opis</label>
+
         <input type="text" name="postalCode" id="postalCode" required />
         <label htmlFor="postalCode">Kod pocztowy</label>
+
         <input type="tel" name="phone" id="phone" required />
         <label htmlFor="phone">Telefon</label>
+
         <input type="email" name="email" id="email" required />
         <label htmlFor="email">e-mail</label>
+
         {Object.entries(data ?? {}).map(([name, items]) => (
           <CategoryComponent name={name} item={items} key={name} />
         ))}
 
-        <button type="submit">Submit</button>
+        <div>
+          <label htmlFor="photos">Zdjęcia (max 4)</label>
+          <input
+            type="file"
+            name="photos"
+            id="photos"
+            multiple
+            accept="image/jpeg,image/png,image/webp"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="cadFiles">Pliki CAD / PDF (max 7)</label>
+          <input
+            type="file"
+            name="cadFiles"
+            id="cadFiles"
+            multiple
+            accept=".step,.stp,.stl,.dxf,.dwg,.pdf"
+          />
+        </div>
+
+        {listingMutate.isError && (
+          <p style={{ color: "red" }}>{listingMutate.error.message}</p>
+        )}
+
+        <button type="submit" disabled={listingMutate.isPending}>
+          {listingMutate.isPending ? "Wysyłanie..." : "Submit"}
+        </button>
       </form>
     </div>
   );
