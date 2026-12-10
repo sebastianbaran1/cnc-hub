@@ -1,8 +1,13 @@
 import prisma from "../config/db.js";
+import path from "node:path";
 import type { Request, Response } from "express";
 import type { Listing } from "../generated/prisma/client.js";
 import { addListingAlertJob } from "../queues/alertQueue.js";
-import { createUploadPresignedUrl } from "../config/r2.js";
+import {
+  createUploadPresignedUrl,
+  getPhoto,
+  ALLOWED_PHOTO_EXTENSIONS,
+} from "../config/r2.js";
 
 type UploadBody = {
   filename: string;
@@ -10,10 +15,26 @@ type UploadBody = {
   contentType: string;
 };
 
+export type Media = {
+  photos: {
+    originalName: string;
+    signedUrl: string;
+  }[];
+  files: {
+    originalName: string;
+    type: string;
+  }[];
+};
+
+export type listingWithMedia = Listing & {
+  media: Media;
+};
+
 export const getListings = async (
   req: Request<{}, unknown, {}, { cursor?: string }>,
   res: Response<
-    { nextCursor: string | null; listings: Listing[] } | { error: string }
+    | { nextCursor: string | null; listingsWithMedia: listingWithMedia[] }
+    | { error: string }
   >,
 ) => {
   try {
@@ -25,13 +46,47 @@ export const getListings = async (
       skip: cursor ? 1 : 0,
       cursor: cursor ? { id: cursor } : undefined,
       orderBy: { id: "desc" },
+      include: { listingFiles: true },
     });
+
+    const listingsWithMedia = await Promise.all(
+      listings.map(async ({ listingFiles, ...listing }) => {
+        const photos: Media["photos"] = [];
+        const files: Media["files"] = [];
+
+        for (const listingFile of listingFiles) {
+          const extension = path
+            .extname(listingFile.originalName)
+            .toLowerCase();
+          if (ALLOWED_PHOTO_EXTENSIONS.includes(extension)) {
+            const photoUrl = await getPhoto(listingFile.key);
+            photos.push({
+              originalName: listingFile.originalName,
+              signedUrl: photoUrl,
+            });
+          } else {
+            files.push({
+              originalName: listingFile.originalName,
+              type: extension,
+            });
+          }
+        }
+
+        return {
+          ...listing,
+          media: {
+            photos,
+            files,
+          },
+        };
+      }),
+    );
 
     const lastListing = listings[listings.length - 1];
     const nextCursor =
       listings.length === limit && lastListing ? lastListing.id : null;
 
-    res.json({ nextCursor, listings });
+    res.json({ nextCursor, listingsWithMedia });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Błąd podczas pobierania danych" });

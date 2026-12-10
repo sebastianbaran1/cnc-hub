@@ -1,6 +1,10 @@
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import {
+  S3Client,
+  PutObjectCommand,
+  GetObjectCommand,
+} from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 export const s3 = new S3Client({
@@ -13,7 +17,7 @@ export const s3 = new S3Client({
   requestChecksumCalculation: "WHEN_REQUIRED",
 });
 
-const ALLOWED_EXTENSIONS = [
+export const ALLOWED_EXTENSIONS = [
   ".step",
   ".stp",
   ".iges",
@@ -28,6 +32,8 @@ const ALLOWED_EXTENSIONS = [
   ".png",
   ".webp",
 ];
+
+export const ALLOWED_PHOTO_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp"];
 const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100 MB
 
 export async function createUploadPresignedUrl(
@@ -60,4 +66,12 @@ export async function createUploadPresignedUrl(
   console.log(`Generated presigned URL for ${filename}: ${uploadUrl}`);
 
   return { uploadUrl, key, contentType: safeType };
+}
+
+export async function getPhoto(photoKey: string) {
+  const command = new GetObjectCommand({
+    Bucket: process.env.R2_BUCKET_NAME!,
+    Key: photoKey,
+  });
+  return getSignedUrl(s3, command, { expiresIn: 300 });
 }

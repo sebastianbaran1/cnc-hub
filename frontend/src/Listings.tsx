@@ -1,11 +1,16 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import type { Listing } from "../../backend/src/generated/prisma/client.js";
 import { useEffect, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 
-type FetchListingsResponse = { nextCursor: string | null; listings: Listing[] };
+import type { listingWithMedia } from "../../backend/src/controllers/listingController.js";
+
+type FetchListingsResponse = {
+  nextCursor: string | null;
+  listingsWithMedia: listingWithMedia[];
+};
+
 type ListingComponentType = {
-  listing: Listing;
+  listing: listingWithMedia;
   uniqueRef: (el: HTMLDivElement | null) => void;
 };
 
@@ -21,8 +26,6 @@ async function fetchListings({
     const data: { error: string } = await response.json();
     throw new Error(data.error);
   }
-
-  await new Promise((resolve) => setTimeout(resolve, 2000));
 
   return response.json();
 }
@@ -51,6 +54,16 @@ function ListingComponent({ listing, uniqueRef }: ListingComponentType) {
       <p>{listing.materialCategory}</p>
       <p>{listing.productionScale}</p>
       <p>{listing.phone}</p>
+      <div>
+        {listing.media.photos.map((photo) => (
+          <img
+            src={photo.signedUrl}
+            alt=""
+            key={photo.signedUrl}
+            style={{ height: "100px", width: "100px" }}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -71,7 +84,8 @@ export default function Listings() {
     getNextPageParam: (lastPage) => lastPage.nextCursor,
   });
 
-  const allListings = data?.pages.flatMap((page) => page.listings) ?? [];
+  const allListings =
+    data?.pages.flatMap((page) => page.listingsWithMedia) ?? [];
   const everyRef = useRef<(HTMLDivElement | null)[]>([]);
   const seenListings = useRef<string[]>([]);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -190,7 +204,6 @@ export default function Listings() {
                   ref={virtualizer.measureElement}
                 >
                   <ListingComponent
-                    key={listing.id}
                     listing={listing}
                     uniqueRef={(el) => {
                       everyRef.current[vItem.index] = el;

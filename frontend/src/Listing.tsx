@@ -229,7 +229,7 @@ export default function Listing() {
             name="cadFiles"
             id="cadFiles"
             multiple
-            accept=".step,.stp,.stl,.dxf,.dwg,.pdf"
+            accept=".step,.stp,.iges,.igs,.stl,.dxf,.dwg,.pdf,.svg"
           />
         </div>
 
