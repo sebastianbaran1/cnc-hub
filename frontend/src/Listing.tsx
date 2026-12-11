@@ -53,7 +53,6 @@ async function fetchCategories(): Promise<FetchCategoriesResponse> {
 }
 
 async function uploadSingleFile(file: File): Promise<UploadedFile> {
-  console.log(file.name);
   const presignRes = await fetch(`http://localhost:3000/api/listings/presign`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -68,7 +67,6 @@ async function uploadSingleFile(file: File): Promise<UploadedFile> {
     const data: { error: string } = await presignRes.json();
     throw new Error(data.error);
   }
-  console.log(presignRes);
 
   const {
     uploadUrl,

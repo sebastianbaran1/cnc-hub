@@ -73,5 +73,13 @@ export async function getPhoto(photoKey: string) {
     Bucket: process.env.R2_BUCKET_NAME!,
     Key: photoKey,
   });
+  return getSignedUrl(s3, command, { expiresIn: 3600 });
+}
+
+export async function getFile(fileKey: string) {
+  const command = new GetObjectCommand({
+    Bucket: process.env.R2_BUCKET_NAME!,
+    Key: fileKey,
+  });
   return getSignedUrl(s3, command, { expiresIn: 300 });
 }

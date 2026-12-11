@@ -6,6 +6,7 @@ import { addListingAlertJob } from "../queues/alertQueue.js";
 import {
   createUploadPresignedUrl,
   getPhoto,
+  getFile,
   ALLOWED_PHOTO_EXTENSIONS,
 } from "../config/r2.js";
 
@@ -17,10 +18,12 @@ type UploadBody = {
 
 export type Media = {
   photos: {
+    id: string;
     originalName: string;
     signedUrl: string;
   }[];
   files: {
+    id: string;
     originalName: string;
     type: string;
   }[];
@@ -45,7 +48,7 @@ export const getListings = async (
       take: limit,
       skip: cursor ? 1 : 0,
       cursor: cursor ? { id: cursor } : undefined,
-      orderBy: { id: "desc" },
+      orderBy: { id: "asc" },
       include: { listingFiles: true },
     });
 
@@ -61,11 +64,13 @@ export const getListings = async (
           if (ALLOWED_PHOTO_EXTENSIONS.includes(extension)) {
             const photoUrl = await getPhoto(listingFile.key);
             photos.push({
+              id: listingFile.id,
               originalName: listingFile.originalName,
               signedUrl: photoUrl,
             });
           } else {
             files.push({
+              id: listingFile.id,
               originalName: listingFile.originalName,
               type: extension,
             });
@@ -151,5 +156,24 @@ export const getUploadPresignedUrl = async (
   } catch (error) {
     console.error(error);
     res.status(400).json({ error: "Nieprawidłowy plik" });
+  }
+};
+
+export const getDownloadPresignedUrlFile = async (
+  req: Request<{ id: string }>,
+  res: Response,
+) => {
+  try {
+    const fileId = req.params.id;
+    const file = await prisma.listingFile.findUnique({ where: { id: fileId } });
+    if (!file) {
+      res.status(404).json({ error: "Nie znaleziono pliku" });
+    }
+    const fileKey = file!.key;
+    const presignedUrl = await getFile(fileKey);
+    res.json({ presignedUrl });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Błąd podczas pobierania danych" });
   }
 };

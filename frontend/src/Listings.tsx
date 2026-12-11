@@ -8,6 +8,9 @@ type FetchListingsResponse = {
   nextCursor: string | null;
   listingsWithMedia: listingWithMedia[];
 };
+type FileDownloadResponse = {
+  presignedUrl: string;
+};
 
 type ListingComponentType = {
   listing: listingWithMedia;
@@ -28,6 +31,30 @@ async function fetchListings({
   }
 
   return response.json();
+}
+
+async function mediaDownload(id: string): Promise<FileDownloadResponse> {
+  const response = await fetch(
+    `http://localhost:3000/api/listings/presign/${id}`,
+  );
+  if (!response.ok) {
+    const data: { error: string } = await response.json();
+    throw new Error(data.error);
+  }
+  return response.json();
+}
+
+async function handleDownload(
+  e: React.MouseEvent<HTMLDivElement>,
+  fileId: string,
+): Promise<void> {
+  e.stopPropagation();
+  try {
+    const { presignedUrl } = await mediaDownload(fileId);
+    window.open(presignedUrl, "_blank", "noopener,noreferrer");
+  } catch (error) {
+    console.error(error);
+  }
 }
 
 function ListingComponent({ listing, uniqueRef }: ListingComponentType) {
@@ -61,7 +88,18 @@ function ListingComponent({ listing, uniqueRef }: ListingComponentType) {
             alt=""
             key={photo.signedUrl}
             style={{ height: "100px", width: "100px" }}
+            onClick={(e) => handleDownload(e, photo.id)}
           />
+        ))}
+      </div>
+      <div>
+        {listing.media.files.map((file) => (
+          <div
+            key={file.originalName}
+            onClick={(e) => handleDownload(e, file.id)}
+          >
+            {file.originalName}
+          </div>
         ))}
       </div>
     </div>
@@ -128,7 +166,6 @@ export default function Listings() {
           if (entry.isIntersecting) {
             seenListings.current.push(entry.target.getAttribute("data-id")!);
             observer.unobserve(entry.target);
-            console.log(seenListings);
           }
         });
       },
