@@ -6,6 +6,7 @@ import type {
   ClientType,
   DeliveryMethod,
 } from "../../backend/src/generated/prisma/client.js";
+import { useRef } from "react";
 
 type FetchCategoriesResponse = {
   materialCategories: MaterialCategory[];
@@ -147,6 +148,8 @@ export default function Listing() {
     onSuccess: (a) => console.log("Zapisano:", a),
   });
 
+  const photosRef = useRef<HTMLInputElement>(null);
+
   function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
 
@@ -161,6 +164,8 @@ export default function Listing() {
 
     if (photos.length > 4) {
       alert("Możesz dodać maksymalnie 4 zdjęcia.");
+      formData.delete("photos");
+      if (photosRef.current) photosRef.current.value = "";
       return;
     }
 
@@ -217,6 +222,7 @@ export default function Listing() {
             id="photos"
             multiple
             accept="image/jpeg,image/png,image/webp"
+            ref={photosRef}
           />
         </div>
 

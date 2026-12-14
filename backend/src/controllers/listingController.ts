@@ -2,7 +2,10 @@ import prisma from "../config/db.js";
 import path from "node:path";
 import type { Request, Response } from "express";
 import type { Listing } from "../generated/prisma/client.js";
-import { addListingAlertJob } from "../queues/alertQueue.js";
+import {
+  addListingAlertJob,
+  addListingPhotosCompression,
+} from "../queues/alertQueue.js";
 import {
   createUploadPresignedUrl,
   getPhoto,
@@ -129,7 +132,16 @@ export const postListing = async (req: Request, res: Response) => {
       await addListingAlertJob(listing.id);
     } catch (queueError) {
       console.error(
-        "Ogłoszenie zapisane, ale nie dodano do kolejki:",
+        "Ogłoszenie zapisane, ale nie dodano do kolejki alertów:",
+        queueError,
+      );
+    }
+
+    try {
+      await addListingPhotosCompression(listing.id);
+    } catch (queueError) {
+      console.error(
+        "Ogłoszenie zapisane, ale nie dodano do kolejki kompresji:",
         queueError,
       );
     }

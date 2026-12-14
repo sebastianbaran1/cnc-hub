@@ -83,3 +83,16 @@ export async function getFile(fileKey: string) {
   });
   return getSignedUrl(s3, command, { expiresIn: 300 });
 }
+
+export async function downloadPhoto(photoKey: string) {
+  const command = new GetObjectCommand({
+    Bucket: process.env.R2_BUCKET_NAME!,
+    Key: photoKey,
+  });
+  const response = await s3.send(command);
+  if (!response.Body) {
+    throw new Error("Blad pobierania zdjecia");
+  }
+  const data = await response.Body.transformToByteArray();
+  return data;
+}
