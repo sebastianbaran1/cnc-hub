@@ -96,3 +96,19 @@ export async function downloadPhoto(photoKey: string) {
   const data = await response.Body.transformToByteArray();
   return data;
 }
+
+export async function uploadPhoto(
+  photoKey: string,
+  photoData: Buffer<ArrayBuffer>,
+  contentType: string,
+) {
+  const command = new PutObjectCommand({
+    Bucket: process.env.R2_BUCKET_NAME!,
+    Key: photoKey,
+    Body: photoData,
+    ContentType: contentType,
+  });
+  const response = await s3.send(command);
+
+  return response;
+}

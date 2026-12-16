@@ -1,10 +1,11 @@
 import { Worker, Job } from "bullmq";
 import { createRedisConnection } from "../config/redis.js";
 import prisma from "../config/db.js";
+import { randomUUID } from "node:crypto";
 import {
   ALLOWED_PHOTO_EXTENSIONS,
   downloadPhoto,
-  getPhoto,
+  uploadPhoto,
 } from "../config/r2.js";
 import sharp from "sharp";
 import path from "node:path";
@@ -63,17 +64,53 @@ const workerCompression = new Worker(
       return;
     }
 
-    const photosKeys = listing.listingFiles
+    const photoKeys = listing.listingFiles
       .filter((file) => {
         const extension = path.extname(file.originalName).toLowerCase();
         return ALLOWED_PHOTO_EXTENSIONS.includes(extension);
       })
       .map((file) => file.key);
 
-    for (const photoKey of photosKeys) {
-      const photoData = await downloadPhoto(photoKey);
-      const metadata = await sharp(photoData).metadata();
-      console.log(metadata);
+    for (const photoKey of photoKeys) {
+      try {
+        const photoData = await downloadPhoto(photoKey);
+        const originalMetadata = await sharp(photoData).metadata();
+        const { format, size, height, width } = originalMetadata;
+        console.log(
+          `Przed kompresją: 
+        Format ${format} 
+        Rozmiar ${size}
+        Rozdzielczość: ${width} x ${height}
+        `,
+        );
+        const image = sharp(photoData).autoOrient().webp({ quality: 80 });
+
+        const { data: mainPhoto, info: mainPhotoInfo } = await image
+          .clone()
+          .resize(2000, 2000, { fit: "inside", withoutEnlargement: true })
+          .toBuffer({ resolveWithObject: true });
+        const { data: thumbnail, info: thumbnailInfo } = await image
+          .clone()
+          .resize(600, 600, { fit: "inside", withoutEnlargement: true })
+          .toBuffer({ resolveWithObject: true });
+
+        console.log(
+          `Po kompresji miniaturka: 
+        Format ${thumbnailInfo.format} 
+        Rozmiar ${thumbnailInfo.size}
+        Rozdzielczość: ${thumbnailInfo.width} x ${thumbnailInfo.height}
+        `,
+        );
+        console.log(
+          `Po kompresji glowne: 
+        Format ${mainPhotoInfo.format} 
+        Rozmiar ${mainPhotoInfo.size}
+        Rozdzielczość: ${mainPhotoInfo.width} x ${mainPhotoInfo.height}
+        `,
+        );
+      } catch (error) {
+        console.error(`Błąd przetwarzania zdjęcia ${photoKey}`, error);
+      }
     }
   },
   {
