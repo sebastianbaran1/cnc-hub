@@ -4,6 +4,7 @@ import {
   S3Client,
   PutObjectCommand,
   GetObjectCommand,
+  DeleteObjectCommand,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
@@ -63,7 +64,6 @@ export async function createUploadPresignedUrl(
   });
 
   const uploadUrl = await getSignedUrl(s3, command, { expiresIn: 600 });
-  console.log(`Generated presigned URL for ${filename}: ${uploadUrl}`);
 
   return { uploadUrl, key, contentType: safeType };
 }
@@ -107,6 +107,16 @@ export async function uploadPhoto(
     Key: photoKey,
     Body: photoData,
     ContentType: contentType,
+  });
+  const response = await s3.send(command);
+
+  return response;
+}
+
+export async function deletePhoto(photoKey: string) {
+  const command = new DeleteObjectCommand({
+    Bucket: process.env.R2_BUCKET_NAME!,
+    Key: photoKey,
   });
   const response = await s3.send(command);
 

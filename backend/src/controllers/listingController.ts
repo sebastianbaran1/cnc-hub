@@ -23,7 +23,8 @@ export type Media = {
   photos: {
     id: string;
     originalName: string;
-    signedUrl: string;
+    photoUrl: string;
+    thumbnailUrl: string | null;
   }[];
   files: {
     id: string;
@@ -66,10 +67,15 @@ export const getListings = async (
             .toLowerCase();
           if (ALLOWED_PHOTO_EXTENSIONS.includes(extension)) {
             const photoUrl = await getPhoto(listingFile.key);
+            const thumbnailUrl = listingFile.thumbnailKey
+              ? await getPhoto(listingFile.thumbnailKey)
+              : null;
+
             photos.push({
               id: listingFile.id,
               originalName: listingFile.originalName,
-              signedUrl: photoUrl,
+              photoUrl: photoUrl,
+              thumbnailUrl: thumbnailUrl,
             });
           } else {
             files.push({
@@ -119,6 +125,8 @@ export const postListing = async (req: Request, res: Response) => {
       listingFiles: {
         create: files.map((file: any) => ({
           key: file.key,
+          thumbnailKey: null,
+          isProcessed: false,
           originalName: file.originalName,
           size: file.size,
           contentType: file.contentType || "application/octet-stream",
@@ -180,9 +188,9 @@ export const getDownloadPresignedUrlFile = async (
     const file = await prisma.listingFile.findUnique({ where: { id: fileId } });
     if (!file) {
       res.status(404).json({ error: "Nie znaleziono pliku" });
+      return;
     }
-    const fileKey = file!.key;
-    const presignedUrl = await getFile(fileKey);
+    const presignedUrl = await getFile(file.key);
     res.json({ presignedUrl });
   } catch (error) {
     console.error(error);

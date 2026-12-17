@@ -4,6 +4,7 @@ import prisma from "../config/db.js";
 import { randomUUID } from "node:crypto";
 import {
   ALLOWED_PHOTO_EXTENSIONS,
+  deletePhoto,
   downloadPhoto,
   uploadPhoto,
 } from "../config/r2.js";
@@ -57,59 +58,72 @@ const workerCompression = new Worker(
     const listingId = job.data.listingId;
     const listing = await prisma.listing.findUnique({
       where: { id: listingId },
-      select: { listingFiles: { select: { key: true, originalName: true } } },
+      select: {
+        listingFiles: {
+          where: { isProcessed: false },
+          select: { key: true, originalName: true },
+        },
+      },
     });
 
     if (!listing) {
       return;
     }
 
-    const photoKeys = listing.listingFiles
+    const photosData = listing.listingFiles
       .filter((file) => {
         const extension = path.extname(file.originalName).toLowerCase();
         return ALLOWED_PHOTO_EXTENSIONS.includes(extension);
       })
-      .map((file) => file.key);
+      .map((file) => {
+        return {
+          key: file.key,
+          originalName: file.originalName,
+        };
+      });
 
-    for (const photoKey of photoKeys) {
+    for (const { key, originalName } of photosData) {
       try {
-        const photoData = await downloadPhoto(photoKey);
-        const originalMetadata = await sharp(photoData).metadata();
-        const { format, size, height, width } = originalMetadata;
-        console.log(
-          `Przed kompresją: 
-        Format ${format} 
-        Rozmiar ${size}
-        Rozdzielczość: ${width} x ${height}
-        `,
-        );
+        const photoData = await downloadPhoto(key);
         const image = sharp(photoData).autoOrient().webp({ quality: 80 });
 
-        const { data: mainPhoto, info: mainPhotoInfo } = await image
-          .clone()
-          .resize(2000, 2000, { fit: "inside", withoutEnlargement: true })
-          .toBuffer({ resolveWithObject: true });
-        const { data: thumbnail, info: thumbnailInfo } = await image
-          .clone()
-          .resize(600, 600, { fit: "inside", withoutEnlargement: true })
-          .toBuffer({ resolveWithObject: true });
+        const [
+          { data: mainPhoto, info: mainPhotoInfo },
+          { data: thumbnailPhoto, info: thumbnailInfo },
+        ] = await Promise.all([
+          image
+            .clone()
+            .resize(2000, 2000, { fit: "inside", withoutEnlargement: true })
+            .toBuffer({ resolveWithObject: true }),
+          image
+            .clone()
+            .resize(600, 600, { fit: "inside", withoutEnlargement: true })
+            .toBuffer({ resolveWithObject: true }),
+        ]);
 
-        console.log(
-          `Po kompresji miniaturka: 
-        Format ${thumbnailInfo.format} 
-        Rozmiar ${thumbnailInfo.size}
-        Rozdzielczość: ${thumbnailInfo.width} x ${thumbnailInfo.height}
-        `,
-        );
-        console.log(
-          `Po kompresji glowne: 
-        Format ${mainPhotoInfo.format} 
-        Rozmiar ${mainPhotoInfo.size}
-        Rozdzielczość: ${mainPhotoInfo.width} x ${mainPhotoInfo.height}
-        `,
-        );
+        const mainKey = `listings/${randomUUID()}.webp`;
+        const thumbnailKey = `listings/thumbnails/${randomUUID()}.webp`;
+
+        await Promise.all([
+          uploadPhoto(mainKey, mainPhoto, "image/webp"),
+          uploadPhoto(thumbnailKey, thumbnailPhoto, "image/webp"),
+        ]);
+
+        await prisma.listingFile.update({
+          where: { key: key, isProcessed: false },
+          data: {
+            key: mainKey,
+            thumbnailKey: thumbnailKey,
+            isProcessed: true,
+            originalName: originalName,
+            size: mainPhotoInfo.size,
+            contentType: "image/webp",
+          },
+        });
+
+        await deletePhoto(key);
       } catch (error) {
-        console.error(`Błąd przetwarzania zdjęcia ${photoKey}`, error);
+        console.error(`Błąd przetwarzania zdjęcia ${key}`, error);
       }
     }
   },

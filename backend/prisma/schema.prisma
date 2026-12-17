@@ -97,6 +97,8 @@ model ListingFile {
   listingId    String
   listing      Listing  @relation(fields: [listingId], references: [id])
   key          String   @unique
+  thumbnailKey String?  @unique
+  isProcessed  Boolean  @default(false)
   originalName String
   size         Int
   contentType  String

@@ -45,7 +45,7 @@ async function mediaDownload(id: string): Promise<FileDownloadResponse> {
 }
 
 async function handleDownload(
-  e: React.MouseEvent<HTMLDivElement>,
+  e: React.MouseEvent<HTMLElement>,
   fileId: string,
 ): Promise<void> {
   e.stopPropagation();
@@ -84,9 +84,9 @@ function ListingComponent({ listing, uniqueRef }: ListingComponentType) {
       <div>
         {listing.media.photos.map((photo) => (
           <img
-            src={photo.signedUrl}
-            alt=""
-            key={photo.signedUrl}
+            src={photo.thumbnailUrl ?? photo.photoUrl}
+            alt={photo.originalName}
+            key={photo.id}
             style={{ height: "100px", width: "100px" }}
             onClick={(e) => handleDownload(e, photo.id)}
           />
@@ -94,10 +94,7 @@ function ListingComponent({ listing, uniqueRef }: ListingComponentType) {
       </div>
       <div>
         {listing.media.files.map((file) => (
-          <div
-            key={file.originalName}
-            onClick={(e) => handleDownload(e, file.id)}
-          >
+          <div key={file.id} onClick={(e) => handleDownload(e, file.id)}>
             {file.originalName}
           </div>
         ))}
