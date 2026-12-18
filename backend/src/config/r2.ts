@@ -35,6 +35,7 @@ export const ALLOWED_EXTENSIONS = [
 ];
 
 export const ALLOWED_PHOTO_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp"];
+export const ALLOWED_PHOTO_FORMATS = ["jpeg", "png", "webp"];
 const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100 MB
 
 export async function createUploadPresignedUrl(

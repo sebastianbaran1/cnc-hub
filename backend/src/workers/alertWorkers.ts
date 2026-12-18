@@ -4,6 +4,7 @@ import prisma from "../config/db.js";
 import { randomUUID } from "node:crypto";
 import {
   ALLOWED_PHOTO_EXTENSIONS,
+  ALLOWED_PHOTO_FORMATS,
   deletePhoto,
   downloadPhoto,
   uploadPhoto,
@@ -70,26 +71,25 @@ const workerCompression = new Worker(
       return;
     }
 
-    const photosData = listing.listingFiles
-      .filter((file) => {
-        const extension = path.extname(file.originalName).toLowerCase();
-        return ALLOWED_PHOTO_EXTENSIONS.includes(extension);
-      })
-      .map((file) => {
-        return {
-          key: file.key,
-          originalName: file.originalName,
-        };
-      });
+    const photosData = listing.listingFiles.filter((file) => {
+      const extension = path.extname(file.originalName).toLowerCase();
+      return ALLOWED_PHOTO_EXTENSIONS.includes(extension);
+    });
 
     for (const { key, originalName } of photosData) {
       try {
         const photoData = await downloadPhoto(key);
         const image = sharp(photoData).autoOrient().webp({ quality: 80 });
+        const format = (await image.metadata()).format;
+        if (!ALLOWED_PHOTO_FORMATS.includes(format)) {
+          await prisma.listingFile.delete({ where: { key } });
+          await deletePhoto(key);
+          throw new Error("Bledny format danych");
+        }
 
         const [
           { data: mainPhoto, info: mainPhotoInfo },
-          { data: thumbnailPhoto, info: thumbnailInfo },
+          { data: thumbnailPhoto },
         ] = await Promise.all([
           image
             .clone()
@@ -110,12 +110,11 @@ const workerCompression = new Worker(
         ]);
 
         await prisma.listingFile.update({
-          where: { key: key, isProcessed: false },
+          where: { key, isProcessed: false },
           data: {
             key: mainKey,
-            thumbnailKey: thumbnailKey,
+            thumbnailKey,
             isProcessed: true,
-            originalName: originalName,
             size: mainPhotoInfo.size,
             contentType: "image/webp",
           },
