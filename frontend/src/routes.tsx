@@ -1,7 +1,9 @@
 import App from "./App.tsx";
-import Listings from "./Listings.tsx";
+import AddListing from "./AddListing.tsx";
+import Home from "./Home.tsx";
 import Alert from "./Alert.tsx";
 import Listing from "./Listing.tsx";
+import Register from "./Register.tsx";
 const routes = [
   {
     path: "/",
@@ -9,10 +11,12 @@ const routes = [
     children: [
       {
         index: true,
-        element: <Listings />,
+        element: <Home />,
       },
       { path: "/alert", element: <Alert /> },
       { path: "/listing", element: <Listing /> },
+      { path: "/listing/add", element: <AddListing /> },
+      { path: "/register", element: <Register /> },
     ],
   },
 ];

@@ -30,6 +30,7 @@ type UploadedFile = {
 
 type ListingFormPayload = {
   title: string;
+  id: string;
   description: string;
   materialCategory: MaterialCategory;
   productionScale: ProductionScale;
@@ -176,6 +177,7 @@ export default function Listing() {
 
     listingMutate.mutate({
       title: formData.get("title") as string,
+      id: formData.get("id") as string,
       description: formData.get("description") as string,
       materialCategory: formData.get("materialCategories") as MaterialCategory,
       productionScale: formData.get("productionScales") as ProductionScale,
@@ -197,6 +199,9 @@ export default function Listing() {
       <form onSubmit={handleSubmit}>
         <input type="text" name="title" id="title" required />
         <label htmlFor="title">Tytuł</label>
+
+        <input type="text" name="id" id="id" required />
+        <label htmlFor="id">Id</label>
 
         <input type="text" name="description" id="description" required />
         <label htmlFor="description">Opis</label>
