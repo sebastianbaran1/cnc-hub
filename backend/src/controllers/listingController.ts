@@ -52,7 +52,7 @@ export const getListings = async (
       take: limit,
       skip: cursor ? 1 : 0,
       cursor: cursor ? { id: cursor } : undefined,
-      orderBy: { id: "asc" },
+      orderBy: { id: "desc" },
       include: { listingFiles: true },
     });
 
