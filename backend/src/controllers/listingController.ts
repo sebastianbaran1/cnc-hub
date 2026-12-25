@@ -1,7 +1,5 @@
 import prisma from "../config/db.js";
 import path from "node:path";
-import { auth } from "../config/auth.js";
-import { fromNodeHeaders } from "better-auth/node";
 import type { Request, Response } from "express";
 import type { Listing } from "../generated/prisma/client.js";
 import {
@@ -14,7 +12,7 @@ import {
   getFile,
   ALLOWED_PHOTO_EXTENSIONS,
 } from "../config/r2.js";
-
+import type { RequestWithUser } from "../middleware/requireClient.js";
 type UploadBody = {
   filename: string;
   fileSize: number;
@@ -109,22 +107,14 @@ export const getListings = async (
   }
 };
 
-export const postListing = async (req: Request, res: Response) => {
+export const postListing = async (req: RequestWithUser, res: Response) => {
   try {
-    const session = await auth.api.getSession({
-      headers: fromNodeHeaders(req.headers),
-    });
-    if (!session) {
-      res.status(401).json({ error: "Sesja jest nieważna" });
-      return;
-    }
-    if (session.user.accountType !== "CLIENT") {
-      res.status(403).json({ error: "Brak uprawnień" });
-      return;
-    }
+    const user = req.user;
 
+    if (!user) {
+      throw new Error("Brak użytkownika po autoryzacji");
+    }
     const files = req.body.files;
-
     const listingData = {
       title: req.body.title,
       description: req.body.description,
@@ -134,9 +124,9 @@ export const postListing = async (req: Request, res: Response) => {
       clientType: req.body.clientType,
       deliveryMethod: req.body.deliveryMethod,
       postalCode: req.body.postalCode,
-      phone: session.user.phone,
-      email: session.user.email,
-      userId: session.user.id,
+      phone: user.phone,
+      email: user.email,
+      userId: user.id,
       listingFiles: {
         create: files.map((file: any) => ({
           key: file.key,

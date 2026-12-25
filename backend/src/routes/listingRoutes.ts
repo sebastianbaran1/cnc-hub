@@ -5,11 +5,12 @@ import {
   getUploadPresignedUrl,
   getDownloadPresignedUrlFile,
 } from "../controllers/listingController.js";
+import requireClient from "../middleware/requireClient.js";
 
 const router = express.Router();
 
 router.get("/", getListings);
-router.post("/", postListing);
+router.post("/", requireClient, postListing);
 router.post("/presign", getUploadPresignedUrl);
 router.get("/presign/:id", getDownloadPresignedUrlFile);
 
