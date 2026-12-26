@@ -2,12 +2,22 @@ import { useState } from "react";
 import authClient from "../lib/auth-client.js";
 import { authErrorMessages } from "../lib/auth-errors";
 
+type Mode = "login" | "register";
+
 type AuthFormProps = {
-  onBack: () => void;
+  onBack?: () => void;
+  allowContractor?: boolean;
+  initialMode: Mode;
 };
 
-export default function AuthForm({ onBack }: AuthFormProps) {
-  const [isRegistering, setIsRegistering] = useState(true);
+export default function AuthForm({
+  onBack,
+  allowContractor,
+  initialMode,
+}: AuthFormProps) {
+  const [isRegistering, setIsRegistering] = useState(
+    initialMode === "register",
+  );
   const [authError, setAuthError] = useState("");
 
   const toggleAccount = () => {
@@ -18,16 +28,21 @@ export default function AuthForm({ onBack }: AuthFormProps) {
     e.preventDefault();
 
     const form = new FormData(e.currentTarget);
-    const name = String(form.get("username"));
     const email = String(form.get("email"));
-    const phone = String(form.get("phone"));
     const password = String(form.get("password"));
+
     try {
       let result;
+
       if (isRegistering) {
+        const accountType =
+          form.get("accountType") === "CONTRACTOR" ? "CONTRACTOR" : "CLIENT";
+        const name = String(form.get("username"));
+        const phone = String(form.get("phone"));
+
         result = await authClient.signUp.email({
           name,
-          accountType: "CLIENT",
+          accountType,
           email,
           phone,
           password,
@@ -50,9 +65,11 @@ export default function AuthForm({ onBack }: AuthFormProps) {
   return (
     <form onSubmit={handleAuth}>
       <div onChange={() => setAuthError("")}>
-        <button type="button" onClick={onBack}>
-          Wróć
-        </button>
+        {onBack && (
+          <button type="button" onClick={onBack}>
+            Wróć
+          </button>
+        )}
 
         <input type="email" name="email" id="email" required />
         <label htmlFor="email">email</label>
@@ -64,6 +81,25 @@ export default function AuthForm({ onBack }: AuthFormProps) {
             <label htmlFor="username">Nazwa</label>
             <input type="tel" name="phone" id="phone" required />
             <label htmlFor="phone">telefon</label>
+            {allowContractor && (
+              <>
+                <input
+                  type="radio"
+                  name="accountType"
+                  id="accountTypeCLIENT"
+                  value="CLIENT"
+                  defaultChecked
+                />
+                <label htmlFor="accountTypeCLIENT">Klient</label>
+                <input
+                  type="radio"
+                  name="accountType"
+                  id="accountTypeCONTRACTOR"
+                  value="CONTRACTOR"
+                />
+                <label htmlFor="accountTypeCONTRACTOR">Kontraktor</label>
+              </>
+            )}
           </>
         )}
         <button onClick={toggleAccount} type="button">

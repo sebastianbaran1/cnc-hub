@@ -2,7 +2,7 @@ import App from "./App.tsx";
 import AddListing from "./AddListing.tsx";
 import Home from "./Home.tsx";
 import Alert from "./Alert.tsx";
-import Register from "./Register.tsx";
+import Auth from "./Auth.tsx";
 import Listings from "./Listings.tsx";
 const routes = [
   {
@@ -16,7 +16,7 @@ const routes = [
       { path: "/alert", element: <Alert /> },
       { path: "/listings", element: <Listings /> },
       { path: "/listing/add", element: <AddListing /> },
-      { path: "/register", element: <Register /> },
+      { path: "/auth", element: <Auth /> },
     ],
   },
 ];
