@@ -36,6 +36,7 @@ async function fetchCategories(): Promise<FetchCategoriesResponse> {
 async function sendAlertData(alertData: AlertData) {
   const response = await fetch(`http://localhost:3000/api/alert`, {
     method: "PUT",
+    credentials: "include",
     headers: { "Content-type": "application/json" },
     body: JSON.stringify(alertData),
   });

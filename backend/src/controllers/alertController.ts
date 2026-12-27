@@ -7,6 +7,7 @@ import {
   ClientType,
   DeliveryMethod,
 } from "../generated/prisma/client.js";
+import { auth } from "../config/auth.js";
 
 type CategoriesResponse = {
   materialCategories: MaterialCategory[];
@@ -35,10 +36,28 @@ export const getCategories = async (
 };
 
 export const updateCategories = async (
-  req: Request<{}, unknown, CategoriesResponse>,
+  req: Request<{}, unknown, CategoriesResponse> & {
+    user?: typeof auth.$Infer.Session.user;
+  },
   res: Response,
 ) => {
   try {
+    const user = req.user;
+    if (!user) {
+      throw new Error("Brak użytkownika po autoryzacji");
+    }
+    const company = await prisma.company.findUnique({
+      where: {
+        userId: user.id,
+      },
+      select: { id: true },
+    });
+
+    if (!company) {
+      res.status(404).json({ error: "Brak profilu firmy" });
+      return;
+    }
+
     const alertData = {
       materialCategories: req.body.materialCategories,
       productionScales: req.body.productionScales,
@@ -46,7 +65,7 @@ export const updateCategories = async (
       clientTypes: req.body.clientTypes,
       deliveryMethods: req.body.deliveryMethods,
     };
-    const companyId = "3";
+    const companyId = company.id;
 
     const alert = await prisma.alertSettings.upsert({
       where: { companyId },

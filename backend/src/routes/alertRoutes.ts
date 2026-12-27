@@ -3,10 +3,11 @@ import {
   getCategories,
   updateCategories,
 } from "../controllers/alertController.js";
+import requireContractor from "../middleware/requireContractor.js";
 
 const router = express.Router();
 
 router.get("/", getCategories);
-router.put("/", updateCategories);
+router.put("/", requireContractor, updateCategories);
 
 export default router;

@@ -11,7 +11,7 @@ const router = express.Router();
 
 router.get("/", getListings);
 router.post("/", requireClient, postListing);
-router.post("/presign", getUploadPresignedUrl);
+router.post("/presign", requireClient, getUploadPresignedUrl);
 router.get("/presign/:id", getDownloadPresignedUrlFile);
 
 export default router;
