@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { CategoryGroup } from "./CategoryGroup.js";
 import { fetchCategories } from "../api/categories.js";
 import { addListing } from "../api/listings.js";
+import "./ListingForm.css";
 import type {
   MaterialCategory,
   ProductionScale,

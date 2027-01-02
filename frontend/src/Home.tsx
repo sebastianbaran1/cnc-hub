@@ -1,11 +1,12 @@
 import { useNavigate } from "react-router-dom";
 import authClient from "./lib/auth-client";
-
+import "./Home.css";
 export default function Home() {
   const { data: session } = authClient.useSession();
   const navigate = useNavigate();
+  const isContractor = session?.user.accountType === "CONTRACTOR";
   return (
-    <div>
+    <div className="home">
       {session?.user.name && <div>Cześć {session?.user?.name}</div>}
       {session?.user && (
         <button
@@ -14,7 +15,7 @@ export default function Home() {
             await authClient.signOut();
           }}
         >
-          wyloguj sie
+          Wyloguj sie
         </button>
       )}
       {!session?.user && (
@@ -27,14 +28,26 @@ export default function Home() {
           Zaloguj się
         </button>
       )}
-      <button
-        onClick={() => {
-          navigate("/listing/add");
-        }}
-        type="button"
-      >
-        Dodaj ogłoszenie
-      </button>
+      {!isContractor && (
+        <button
+          onClick={() => {
+            navigate("/listing/add");
+          }}
+          type="button"
+        >
+          Dodaj ogłoszenie
+        </button>
+      )}
+      {isContractor && (
+        <button
+          onClick={() => {
+            navigate("/listings");
+          }}
+          type="button"
+        >
+          Zobacz ogłoszenia
+        </button>
+      )}
     </div>
   );
 }

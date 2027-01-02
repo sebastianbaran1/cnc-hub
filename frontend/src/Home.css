@@ -1,0 +1,9 @@
+.home {
+  display: flex;
+  flex-direction: column;
+  width: 400px;
+  gap: 15px;
+}
+.home button {
+  height: 40px;
+}

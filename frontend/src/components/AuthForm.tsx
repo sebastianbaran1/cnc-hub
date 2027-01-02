@@ -1,7 +1,7 @@
 import { useState } from "react";
 import authClient from "../lib/auth-client.js";
 import { authErrorMessages } from "../lib/auth-errors";
-
+import "./AuthForm.css";
 type Mode = "login" | "register";
 
 type AuthFormProps = {
@@ -64,7 +64,7 @@ export default function AuthForm({
 
   return (
     <form onSubmit={handleAuth}>
-      <div onChange={() => setAuthError("")}>
+      <div onChange={() => setAuthError("")} className="step2">
         {onBack && (
           <button type="button" onClick={onBack}>
             Wróć

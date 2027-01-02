@@ -1,4 +1,8 @@
+import { useEffect } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import authClient from "./lib/auth-client";
+import { useNavigate } from "react-router-dom";
+
 import type {
   MaterialCategory,
   ProductionScale,
@@ -77,6 +81,15 @@ export default function Alert() {
     mutationFn: sendAlertData,
     onSuccess: (a) => console.log(a),
   });
+
+  const { data: session, isPending } = authClient.useSession();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!isPending && session?.user.accountType !== "CONTRACTOR") {
+      navigate("/", { replace: true });
+    }
+  }, [session, navigate, isPending]);
 
   function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();

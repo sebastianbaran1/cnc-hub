@@ -1,7 +1,8 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-
+import authClient from "./lib/auth-client";
+import { useNavigate } from "react-router-dom";
 import type { listingWithMedia } from "../../backend/src/controllers/listingController.js";
 
 type FetchListingsResponse = {
@@ -125,6 +126,14 @@ export default function Listings() {
   const seenListings = useRef<string[]>([]);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [isScrollTop, setIsScrollTop] = useState(false);
+  const { data: session, isPending } = authClient.useSession();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!isPending && session?.user.accountType !== "CONTRACTOR") {
+      navigate("/", { replace: true });
+    }
+  }, [session, navigate, isPending]);
 
   const virtualizer = useVirtualizer({
     count: allListings.length,

@@ -1,0 +1,9 @@
+.step2 {
+  display: flex;
+  flex-direction: column;
+  width: 425px;
+  gap: 5px;
+}
+.step2 button {
+  height: 40px;
+}
